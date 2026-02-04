@@ -5,162 +5,164 @@ import {
     StyleSheet,
     TouchableOpacity,
     Platform,
-    Text,
-    Modal,
-    TouchableWithoutFeedback,
     Animated,
+    Image,
+    useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../context/ThemeContext';
-import { fonts } from '../theme/styles';
+import * as ImagePicker from 'expo-image-picker';
 
-const AttachmentMenu = ({ visible, onClose, theme, isDarkMode }) => {
-    const menuItems = [
-        { icon: 'attach', label: 'Smart Upload' },
-        { icon: 'color-palette-outline', label: 'AI Image Studio' },
-        { icon: 'bulb-outline', label: 'Think Mode' },
-        { icon: 'search-outline', label: 'Deep Research' },
-        { icon: 'ellipsis-horizontal', label: 'More Tools', hasArrow: true },
-    ];
-
-    return (
-        <Modal
-            transparent
-            visible={visible}
-            animationType="fade"
-            onRequestClose={onClose}
-        >
-            <TouchableWithoutFeedback onPress={onClose}>
-                <View style={styles.modalOverlay}>
-                    <View style={[styles.menuContainer, { backgroundColor: isDarkMode ? '#2A2A35' : '#FFF', borderColor: theme.border }]}>
-                        {menuItems.map((item, index) => (
-                            <TouchableOpacity key={index} style={[styles.menuItem, { borderBottomColor: theme.border }]} activeOpacity={0.7}>
-                                <View style={styles.menuItemLeft}>
-                                    <Ionicons name={item.icon} size={20} color={theme.textPrimary} style={styles.menuIcon} />
-                                    <Text style={[styles.menuLabel, { color: theme.textPrimary }]}>{item.label}</Text>
-                                </View>
-                                {item.hasArrow && <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />}
-                            </TouchableOpacity>
-                        ))}
-                    </View>
-                </View>
-            </TouchableWithoutFeedback>
-        </Modal>
-    );
-};
-
-const ChatInput = ({ onSend }) => {
+const ChatInput = ({ onSend, onSendWithImage }) => {
     const { theme, isDarkMode } = useContext(ThemeContext);
+    const { width } = useWindowDimensions();
+    const isMobile = width < 480;
+
     const [message, setMessage] = useState('');
-    const [inputHeight, setInputHeight] = useState(50);
-    const [menuVisible, setMenuVisible] = useState(false);
+    const [selectedImage, setSelectedImage] = useState(null);
+    const [isListening, setIsListening] = useState(false);
+    const inputRef = useRef(null);
+    const pulseAnim = useRef(new Animated.Value(1)).current;
 
-    // Animation values
-    const sendScale = useRef(new Animated.Value(1)).current;
-    const sendRotation = useRef(new Animated.Value(0)).current;
+    // Responsive sizes
+    const buttonSize = isMobile ? 30 : 34;
+    const iconSize = isMobile ? 15 : 17;
+    const sendBtnSize = isMobile ? 34 : 38;
 
-    const animateSend = () => {
-        // Scale down and rotate, then back
-        Animated.sequence([
-            Animated.parallel([
-                Animated.spring(sendScale, {
-                    toValue: 0.7,
-                    useNativeDriver: true,
-                    friction: 3,
-                }),
-                Animated.timing(sendRotation, {
-                    toValue: 1,
-                    duration: 150,
-                    useNativeDriver: true,
-                }),
-            ]),
-            Animated.parallel([
-                Animated.spring(sendScale, {
-                    toValue: 1,
-                    useNativeDriver: true,
-                    friction: 3,
-                }),
-                Animated.timing(sendRotation, {
-                    toValue: 0,
-                    duration: 150,
-                    useNativeDriver: true,
-                }),
-            ]),
-        ]).start();
-    };
+    const pickImage = async (type) => {
+        let result;
+        const options = {
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            quality: 0.8,
+            base64: true,
+        };
 
-    const handleSend = () => {
-        if (message.trim()) {
-            animateSend();
-            onSend(message.trim());
-            setMessage('');
-            setInputHeight(50);
+        if (type === 'camera') {
+            const permission = await ImagePicker.requestCameraPermissionsAsync();
+            if (!permission.granted) return;
+            result = await ImagePicker.launchCameraAsync(options);
+        } else {
+            result = await ImagePicker.launchImageLibraryAsync(options);
+        }
+
+        if (!result.canceled && result.assets?.[0]) {
+            setSelectedImage(result.assets[0]);
         }
     };
 
-    const rotateInterpolate = sendRotation.interpolate({
-        inputRange: [0, 1],
-        outputRange: ['0deg', '45deg'],
-    });
+    const handleSend = () => {
+        if (message.trim() || selectedImage) {
+            if (selectedImage && onSendWithImage) {
+                onSendWithImage(message.trim(), selectedImage);
+            } else {
+                onSend(message.trim());
+            }
+            setMessage('');
+            setSelectedImage(null);
+        }
+    };
+
+    const handleVoiceInput = () => {
+        setIsListening(true);
+        Animated.loop(
+            Animated.sequence([
+                Animated.timing(pulseAnim, { toValue: 1.2, duration: 500, useNativeDriver: true }),
+                Animated.timing(pulseAnim, { toValue: 1, duration: 500, useNativeDriver: true }),
+            ])
+        ).start();
+        inputRef.current?.focus();
+        setTimeout(() => {
+            setIsListening(false);
+            pulseAnim.stopAnimation();
+            pulseAnim.setValue(1);
+        }, 5000);
+    };
+
+    const canSend = message.trim() || selectedImage;
+
+    const ActionButton = ({ name, onPress, isActive }) => (
+        <TouchableOpacity
+            style={[styles.actionBtn, {
+                width: buttonSize,
+                height: buttonSize,
+                borderRadius: buttonSize / 2,
+                borderColor: theme.border,
+            }]}
+            onPress={onPress}
+        >
+            {isActive ? (
+                <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
+                    <Ionicons name={name} size={iconSize} color={theme.accent} />
+                </Animated.View>
+            ) : (
+                <Ionicons name={name} size={iconSize} color={theme.textMuted} />
+            )}
+        </TouchableOpacity>
+    );
 
     return (
-        <View style={[styles.wrapper, { backgroundColor: theme.background }]}>
-            <AttachmentMenu visible={menuVisible} onClose={() => setMenuVisible(false)} theme={theme} isDarkMode={isDarkMode} />
+        <View style={[styles.container, {
+            backgroundColor: theme.background,
+            borderTopColor: theme.border,
+            paddingHorizontal: isMobile ? 12 : 16,
+            paddingBottom: Platform.OS === 'ios' ? 20 : (isMobile ? 12 : 16),
+        }]}>
+            {/* Image Preview */}
+            {selectedImage && (
+                <View style={styles.imagePreviewRow}>
+                    <Image source={{ uri: selectedImage.uri }} style={[styles.imagePreview, {
+                        width: isMobile ? 50 : 60,
+                        height: isMobile ? 50 : 60,
+                    }]} />
+                    <TouchableOpacity onPress={() => setSelectedImage(null)} style={styles.removeBtn}>
+                        <Ionicons name="close-circle" size={20} color="#FF3B30" />
+                    </TouchableOpacity>
+                </View>
+            )}
 
-            <View style={[styles.container, { backgroundColor: theme.cardBackground, borderColor: theme.border }]}>
-                {/* Plus Button */}
-                <TouchableOpacity
-                    style={styles.addButton}
-                    onPress={() => setMenuVisible(true)}
-                    activeOpacity={0.7}
-                >
-                    <Ionicons name="add" size={24} color={theme.textMuted} />
-                </TouchableOpacity>
-
-                {/* TextInput Area */}
-                <View style={styles.inputWrapper}>
+            {/* Input Box with Send Button Inside */}
+            <View style={[styles.inputBox, {
+                backgroundColor: isDarkMode ? '#2C2C2E' : '#F2F2F7',
+            }]}>
+                {/* Top Row: Text Input */}
+                <View style={styles.topRow}>
                     <TextInput
-                        style={[styles.input, { height: Math.max(50, inputHeight), color: theme.textPrimary }]}
-                        placeholder="You can ask anything"
+                        ref={inputRef}
+                        style={[styles.input, {
+                            color: theme.textPrimary,
+                            fontSize: isMobile ? 15 : 16,
+                        }]}
+                        placeholder={isListening ? "🎤 Listening..." : "Ask anything"}
                         placeholderTextColor={theme.textMuted}
                         value={message}
                         onChangeText={setMessage}
                         multiline
-                        onContentSizeChange={(e) =>
-                            setInputHeight(Math.min(120, e.nativeEvent.contentSize.height))
-                        }
                     />
                 </View>
 
-                {/* Right Actions */}
-                <View style={styles.rightActions}>
-                    <TouchableOpacity style={styles.actionIconButton}>
-                        <Ionicons name="mic-outline" size={24} color={theme.textMuted} />
-                    </TouchableOpacity>
+                {/* Bottom Row: Quick Actions + Send Button */}
+                <View style={styles.bottomRow}>
+                    <View style={[styles.actionsRow, { gap: isMobile ? 6 : 10 }]}>
+                        <ActionButton name="attach-outline" onPress={() => pickImage('image')} />
+                        <ActionButton name="camera-outline" onPress={() => pickImage('camera')} />
+                        <ActionButton name="bulb-outline" onPress={() => { }} />
+                        <ActionButton name={isListening ? "mic" : "mic-outline"} onPress={handleVoiceInput} isActive={isListening} />
+                        <ActionButton name="ellipsis-horizontal" onPress={() => { }} />
+                    </View>
 
+                    {/* Send Button Inside */}
                     <TouchableOpacity
+                        style={[styles.sendBtn, {
+                            width: sendBtnSize,
+                            height: sendBtnSize,
+                            borderRadius: sendBtnSize / 2,
+                            backgroundColor: canSend ? theme.accent : (isDarkMode ? '#3A3A3C' : '#E5E5EA'),
+                        }]}
                         onPress={handleSend}
-                        disabled={!message.trim()}
-                        activeOpacity={0.8}
+                        disabled={!canSend}
                     >
-                        <Animated.View
-                            style={[
-                                styles.voiceButton,
-                                {
-                                    backgroundColor: isDarkMode ? '#FFF' : theme.textPrimary,
-                                    transform: [
-                                        { scale: sendScale },
-                                        { rotate: rotateInterpolate }
-                                    ]
-                                }
-                            ]}
-                        >
-                            <Ionicons
-                                name={message.trim() ? "paper-plane" : "stats-chart-outline"}
-                                size={20}
-                                color={isDarkMode ? "#000" : "#FFF"}
-                            />
-                        </Animated.View>
+                        <Ionicons name="arrow-up" size={isMobile ? 18 : 20} color={canSend ? "#FFF" : theme.textMuted} />
                     </TouchableOpacity>
                 </View>
             </View>
@@ -169,89 +171,52 @@ const ChatInput = ({ onSend }) => {
 };
 
 const styles = StyleSheet.create({
-    wrapper: {
-        paddingHorizontal: 16,
-        paddingTop: 10,
-        paddingBottom: Platform.OS === 'ios' ? 24 : 16,
-    },
     container: {
+        paddingTop: 12,
+        borderTopWidth: 1,
+    },
+    imagePreviewRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        borderRadius: 30,
-        paddingHorizontal: 8,
-        paddingVertical: 6,
-        borderWidth: 1,
+        marginBottom: 12,
     },
-    addButton: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        justifyContent: 'center',
-        alignItems: 'center',
+    imagePreview: {
+        borderRadius: 8,
     },
-    inputWrapper: {
-        flex: 1,
-        marginHorizontal: 4,
+    removeBtn: {
+        marginLeft: -10,
+        marginTop: -40,
+    },
+    inputBox: {
+        borderRadius: 24,
+        paddingHorizontal: 16,
+        paddingTop: 14,
+        paddingBottom: 12,
+    },
+    topRow: {
+        marginBottom: 10,
     },
     input: {
-        fontSize: 16,
-        fontFamily: fonts.regular,
-        paddingTop: Platform.OS === 'ios' ? 12 : 10,
-        paddingBottom: Platform.OS === 'ios' ? 12 : 10,
+        minHeight: 24,
+        maxHeight: 100,
     },
-    rightActions: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    actionIconButton: {
-        padding: 8,
-        marginRight: 4,
-    },
-    voiceButton: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 4,
-    },
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.4)',
-        justifyContent: 'flex-end',
-        paddingBottom: 100,
-        paddingHorizontal: 20,
-    },
-    menuContainer: {
-        borderRadius: 20,
-        padding: 8,
-        width: 260,
-        borderWidth: 1,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.5,
-        shadowRadius: 20,
-        elevation: 20,
-    },
-    menuItem: {
+    bottomRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingVertical: 12,
-        paddingHorizontal: 12,
-        borderBottomWidth: 1,
     },
-    menuItemLeft: {
+    actionsRow: {
         flexDirection: 'row',
         alignItems: 'center',
     },
-    menuIcon: {
-        marginRight: 12,
+    actionBtn: {
+        borderWidth: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
     },
-    menuLabel: {
-        fontSize: 15,
-        fontWeight: '500',
-        fontFamily: fonts.medium,
+    sendBtn: {
+        justifyContent: 'center',
+        alignItems: 'center',
     },
 });
 
