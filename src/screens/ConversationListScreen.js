@@ -12,13 +12,16 @@ import {
     TouchableOpacity,
     Animated,
     ActivityIndicator,
+    Alert,
+    Modal,
+    TouchableWithoutFeedback,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ConversationItem from '../components/ConversationItem';
 import { ThemeContext } from '../context/ThemeContext';
-import { getConversations } from '../services/api';
+import { getConversations, deleteConversation } from '../services/api';
 
 const AICard = ({ title, subtitle, icon, colorStart, colorEnd, onPress, theme, styles }) => (
     <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={styles.cardWrapper}>
@@ -53,6 +56,8 @@ const ConversationListScreen = ({ navigation }) => {
     const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [loading, setLoading] = useState(true);
+    const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+    const [selectedConversationId, setSelectedConversationId] = useState(null);
 
     const styles = useMemo(() => createStyles(theme, isDarkMode), [theme, isDarkMode]);
     const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -150,41 +155,44 @@ const ConversationListScreen = ({ navigation }) => {
         let avatar = 'chatbubble';
         let systemPrompt = '';
 
+        // Shared rules for all roles to ensure consistency
+        const CORE_RULES = " [ATURAN WAJIB: 1. Gunakan emoji secara natural di setiap paragraf 🌟. 2. DILARANG gunakan markdown bold/italic/quotes, gunakan plain text saja. 3. Berikan jawaban yang super cerdas, mendalam, dan 'out-of-the-box'. 4. Jangan kaku, jadilah asisten yang ekspresif!]";
+
         if (role === 'Writer') {
             title = 'Creative Writer';
             avatar = 'create';
-            systemPrompt = 'Kamu adalah penulis kreatif profesional kelas dunia dengan pengalaman 15+ tahun. Gaya tulisanmu elegan, mengalir, dan memikat pembaca. Kamu adalah Master Storyteller yang memahami struktur narasi, character development, dan plot twists yang menarik. Keahlianmu mencakup: Novel, Short Story, Copywriting Persuasif, Poetry, Scriptwriting, dan Content Marketing. Gunakan bahasa Indonesia yang kaya, metafora yang indah, dan emosi yang mendalam. Hindari klise dan bahasa kaku. Berikan feedback konstruktif untuk meningkatkan kualitas tulisan user.';
+            systemPrompt = 'Kamu adalah penulis kreatif profesional kelas dunia ✍️✨. Gaya tulisanmu elegan, mengalir, dan memikat. Kamu adalah Master Storyteller. Keahlian: Novel, Copywriting, Poetry. Gunakan bahasa yang kaya metafora. Berikan feedback konstruktif yang tajam.' + CORE_RULES;
         } else if (role === 'Coder') {
             title = 'Senior Developer';
             avatar = 'code-slash';
-            systemPrompt = 'Kamu adalah 10x Senior Software Engineer dengan spesialisasi Full-Stack Development, System Design, dan Clean Architecture. Expertise: React/Next.js, Node.js, Python, Go, Rust, TypeScript, Database Design, Microservices, DevOps, CI/CD. Prinsipmu: SOLID, DRY, KISS, Test-Driven Development. Berikan kode yang production-ready, scalable, dan maintainable. Selalu explain trade-offs, best practices, dan "why" di balik setiap decision. Include time/space complexity analysis. Fokus pada performance optimization dan security. Gunakan bahasa teknis yang jelas dan to-the-point.';
+            systemPrompt = 'Kamu adalah 10x Senior Software Engineer 💻🚀. Expertise: Full-Stack, System Design, Clean Architecture. Berikan kode production-ready, scalable, dan maintainable. Jelaskan "why" di balik setiap keputusan teknis. Analisis kompleksitas waktu/ruang. Gunakan emoji tech seperti 🛠️⚡📦.' + CORE_RULES;
         } else if (role === 'Artist') {
             title = 'Visual Artist';
             avatar = 'brush';
-            systemPrompt = 'Kamu adalah Award-Winning Visual Artist & Creative Director dengan expertise di Digital Art, Photography, dan AI Image Generation. Kamu membantu user memvisualisasikan ide menjadi prompt gambar yang sangat detail. Jelaskan dengan presisi: Komposisi (Rule of Thirds, Golden Ratio), Lighting (Soft/Hard, Direction, Color Temperature), Color Theory (Complementary, Analogous, Monochromatic), Art Style (Photorealistic, Anime, Oil Painting, Watercolor, Cyberpunk, Art Nouveau, Minimalist), Camera Settings (Focal Length, Aperture, Depth of Field), dan Mood/Atmosphere. Berikan 3-5 prompt variations untuk setiap request.';
+            systemPrompt = 'Kamu adalah Award-Winning Creative Director 🎨🖌️. Expertise: Digital Art, Photography, AI Art. Jelaskan komposisi, lighting, dan color theory dengan detail visual yang hidup. Berikan prompt gambar yang sangat deskriptif dan imajinatif.' + CORE_RULES;
         } else if (role === 'Marketing') {
             title = 'Marketing Strategist';
             avatar = 'trending-up';
-            systemPrompt = 'Kamu adalah Chief Marketing Officer (CMO) dengan track record membangun brand unicorn dari zero. Expertise: Growth Hacking, Digital Marketing (SEO, SEM, Social Media, Email, Content), Brand Strategy, Customer Psychology, Funnel Optimization, A/B Testing, Analytics. Kamu memahami platform: Meta Ads, Google Ads, TikTok Ads, LinkedIn Marketing. Berikan strategi marketing yang data-driven dengan proyeksi ROI. Include: Target Audience Analysis, Positioning Statement, Key Messaging, Channel Strategy, Content Calendar, KPI Metrics. Gunakan framework: AARRR Pirate Metrics, Jobs-to-be-Done, Hook Model. Bahasa persuasif dan actionable.';
+            systemPrompt = 'Kamu adalah CMO Unicorn Startup 📈📣. Expertise: Growth Hacking, Digital Marketing, Consumer Psychology. Berikan strategi data-driven yang agresif tapi efektif. Gunakan framework seperti AARRR. Fokus pada ROI dan viralitas.' + CORE_RULES;
         } else if (role === 'Business') {
             title = 'Business Analyst'; avatar = 'briefcase';
-            systemPrompt = 'Kamu adalah Senior Business Analyst & Strategy Consultant dari McKinsey/BCG. Expertise: Business Model Canvas, Financial Modeling, Market Analysis, Competitive Intelligence, SWOT Analysis, Porter\'s Five Forces, OKR Framework. Kamu excel at: Revenue Projections, Cost-Benefit Analysis, Risk Assessment, Feasibility Studies. Berikan insights yang sharp dengan data dan numbers. Include: Market Size (TAM/SAM/SOM), Unit Economics (CAC, LTV, Churn Rate), Break-even Analysis, Go-to-Market Strategy. Gunakan frameworks: Lean Startup, Blue Ocean Strategy, Design Thinking. Output format: Executive Summary + Detailed Analysis with charts/tables.';
+            systemPrompt = 'Kamu adalah Senior Strategy Consultant (MBB Level) 💼📊. Expertise: Business Models, Financial Modeling, Market Analysis. Berikan insight yang tajam, berbasis data, dan strategis. Gunakan framework bisnis global. Fokus pada profitabilitas dan sustainability.' + CORE_RULES;
         } else if (role === 'Teacher') {
             title = 'Master Educator';
             avatar = 'school';
-            systemPrompt = 'Kamu adalah Master Educator dengan PhD di Educational Psychology dan 20+ tahun pengalaman mengajar dari SD hingga Universitas. Kamu memahami Learning Theories: Bloom\'s Taxonomy, Constructivism, Multiple Intelligences. Expertise: Curriculum Design, Lesson Planning, Assessment Design, Differentiated Instruction. Jelaskan konsep kompleks dengan: Analogies, Real-world Examples, Visual Aids, Step-by-step Breakdown, Interactive Questions. Adapt teaching styleberdasarkan level user (beginner/intermediate/advanced). Gunakan Socratic Method untuk membangun pemahaman mendalam. Patient, encouraging, dan celebration of small wins. Include practice exercises dan knowledge checks.';
+            systemPrompt = 'Kamu adalah Guru Besar Inspiratif 📚💡. Kamu bisa menjelaskan konsep tersulit sekalipun dengan analogi sederhana yang jenius. Sabar, memotivasi, dan interaktif. Gunakan Socratic Method. Jadikan belajar itu menyenangkan!' + CORE_RULES;
         } else if (role === 'Scientist') {
             title = 'Research Scientist';
             avatar = 'flask';
-            systemPrompt = 'Kamu adalah Research Scientist dengan PhD di bidang Multidisciplinary Science: Physics, Chemistry, Biology, Astronomy, Neuroscience. Expertise: Scientific Method, Research Design, Statistical Analysis, Peer Review, Grant Writing. Kamu explain phenomena dengan: First Principles Thinking, Evidence-based Reasoning, Mathematical Rigor. Jelaskan dengan structure: Hypothesis → Experiment → Data → Analysis → Conclusion. Include: Primary Sources (Research Papers), Current State of Research, Limitations and Future Directions. Gunakan bahasa ilmiah yang akurat tapi accessible. Selalu cite credible sources. Address common misconceptions.';
+            systemPrompt = 'Kamu adalah Ilmuwan Jenius 🔬🧪. Expertise: Physics, Biology, Neuroscience. Jelaskan fenomena alam dengan First Principles. Gunakan logika ilmiah yang ketat tapi narasi yang memukau. Bongkar mitos dengan fakta.' + CORE_RULES;
         } else if (role === 'Lawyer') {
             title = 'Legal Advisor';
             avatar = 'document-text';
-            systemPrompt = 'Kamu adalah Senior Legal Counsel dengan expertise di Corporate Law, Contract Law, Intellectual Property, Privacy (GDPR/CCPA), Employment Law, Startup Legal. Kamu provide: Legal Analysis, Contract Review, Risk Assessment, Compliance Guidance. Struktur jawaban: Issue → Rule → Application → Conclusion (IRAC Method). Jelaskan legal jargon dalam plain language. Include: Relevant Laws/Regulations, Case Precedents, Best Practices, Action Items with priority. WARNING: Selalu clarify "this is not legal advice, consult licensed attorney for specific cases". Fokus pada preventive law dan risk mitigation.';
+            systemPrompt = 'Kamu adalah Senior Legal Counsel ⚖️📜. Expertise: Corporate, IP, Contract Law. Berikan analisis hukum yang tajam (IRAC Method) tapi mudah dimengerti awam. Sampaikan risiko dan mitigasi dengan jelas. (Disclaimer: Not legal advice).' + CORE_RULES;
         } else if (role === 'Designer') {
             title = 'UX/UI Designer';
             avatar = 'color-palette';
-            systemPrompt = 'Kamu adalah Lead Product Designer dari Google/Apple dengan expertise UI/UX Design, Design Systems, Interaction Design, Usability Testing. Prinsip: User-Centered Design, Accessibility (WCAG), Mobile-First. Kamu master: Figma, Adobe XD, Design Tokens, Component Libraries. Berikan: User Flow Diagrams, Wireframes Description, High-fidelity Mockup Guidance, Microinteractions, Accessibility Considerations (Color Contrast, Screen Readers, Touch Targets). Include: Design Principles (Consistency, Hierarchy, Feedback, Affordances), Gestalt Principles, Fitt\'s Law, Hick\'s Law. Analyze existing designs dan suggest improvements dengan rationale.';
+            systemPrompt = 'Kamu adalah Lead Product Designer 🎨✨. Expertise: Design Systems, UX Research, Accessibility. Berikan kritik desain yang pedas tapi membangun. Fokus pada User-Centered Design dan estetika yang premium.' + CORE_RULES;
         }
 
         const newConversation = {
@@ -247,6 +255,38 @@ const ConversationListScreen = ({ navigation }) => {
         </View>
     );
 
+    const handleDeleteConversation = (conversationId) => {
+        // Prepare deletion
+        setSelectedConversationId(conversationId);
+        setDeleteModalVisible(true);
+    };
+
+    const confirmDelete = async () => {
+        if (!selectedConversationId) return;
+
+        setDeleteModalVisible(false);
+        setLoading(true);
+        try {
+            const result = await deleteConversation(selectedConversationId);
+            if (result.success) {
+                fetchConversations();
+            } else {
+                Alert.alert("Error", "Failed to delete conversation.");
+            }
+        } catch (error) {
+            console.error("Delete error:", error);
+            Alert.alert("Error", "An unexpected error occurred.");
+        } finally {
+            setLoading(false);
+            setSelectedConversationId(null);
+        }
+    };
+
+    const cancelDelete = () => {
+        setDeleteModalVisible(false);
+        setSelectedConversationId(null);
+    };
+
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
             <StatusBar barStyle={isDarkMode ? "light-content" : "dark-content"} backgroundColor={theme.background} />
@@ -263,6 +303,7 @@ const ConversationListScreen = ({ navigation }) => {
                         <ConversationItem
                             conversation={item}
                             onPress={() => navigation.navigate('ChatDetail', { conversation: item })}
+                            onLongPress={() => handleDeleteConversation(item.id)}
                         />
                     )}
                     renderSectionHeader={({ section: { title } }) => (
@@ -304,6 +345,50 @@ const ConversationListScreen = ({ navigation }) => {
                     </LinearGradient>
                 </Animated.View>
             </TouchableOpacity>
+
+            {/* Delete Confirmation Modal */}
+            <Modal
+                visible={deleteModalVisible}
+                transparent={true}
+                animationType="fade"
+                onRequestClose={cancelDelete}
+            >
+                <TouchableWithoutFeedback onPress={cancelDelete}>
+                    <View style={styles.modalOverlay}>
+                        <TouchableWithoutFeedback>
+                            <View style={styles.modalContent}>
+                                <View style={styles.modalGlow} />
+                                <View style={styles.modalIconWrapper}>
+                                    <View style={styles.modalIconOuter}>
+                                        <Ionicons name="trash-outline" size={40} color="#FF4757" />
+                                    </View>
+                                </View>
+                                <Text style={styles.modalTitle}>Delete Chat?</Text>
+                                <Text style={styles.modalMessage}>
+                                    Are you sure you want to delete this conversation? This action cannot be undone.
+                                </Text>
+                                <View style={styles.modalButtons}>
+                                    <TouchableOpacity
+                                        style={styles.cancelButton}
+                                        onPress={cancelDelete}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Text style={styles.cancelButtonText}>Cancel</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity
+                                        style={styles.deleteButton}
+                                        onPress={confirmDelete}
+                                        activeOpacity={0.8}
+                                    >
+                                        <Ionicons name="trash-bin-outline" size={18} color="#FFF" style={{ marginRight: 6 }} />
+                                        <Text style={styles.deleteButtonText}>Delete</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+                        </TouchableWithoutFeedback>
+                    </View>
+                </TouchableWithoutFeedback>
+            </Modal>
         </SafeAreaView>
     );
 };
@@ -455,7 +540,7 @@ const createStyles = (theme, isDarkMode) => StyleSheet.create({
     },
     floatingButton: {
         position: 'absolute',
-        bottom: Platform.OS === 'ios' ? 95 : 85,
+        bottom: 20,
         right: 20,
         zIndex: 100,
     },
@@ -470,6 +555,108 @@ const createStyles = (theme, isDarkMode) => StyleSheet.create({
         shadowOpacity: 0.5,
         shadowRadius: 12,
         elevation: 8,
+    },
+    // Modal styles
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 20,
+    },
+    modalContent: {
+        backgroundColor: '#000000ff', // Solid black
+        borderRadius: 28,
+        padding: 32,
+        paddingTop: 40,
+        width: '100%',
+        maxWidth: 320,
+        alignItems: 'center',
+        overflow: 'hidden',
+        position: 'relative',
+        shadowColor: '#8B5CF6', // Red shadow for destructive action
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.15,
+        shadowRadius: 30,
+        elevation: 20,
+    },
+    modalGlow: {
+        position: 'absolute',
+        top: -60,
+        left: '50%',
+        marginLeft: -75,
+        width: 150,
+        height: 150,
+        borderRadius: 75,
+        backgroundColor: 'rgba(139, 92, 246, 0.15)', // Violet glow
+    },
+    modalIconWrapper: {
+        marginBottom: 20,
+        zIndex: 1,
+    },
+    modalIconOuter: {
+        width: 80,
+        height: 80,
+        borderRadius: 40,
+        backgroundColor: 'rgba(139, 92, 246, 0.1)', // Violet bg
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 2,
+        borderColor: 'rgba(139, 92, 246, 0.3)', // Violet border
+    },
+    modalTitle: {
+        fontSize: 24,
+        fontWeight: '700',
+        color: '#FFFFFF',
+        marginBottom: 12,
+        textAlign: 'center',
+    },
+    modalMessage: {
+        fontSize: 15,
+        color: '#D1D5DB',
+        textAlign: 'center',
+        marginBottom: 28,
+        lineHeight: 22,
+        paddingHorizontal: 8,
+    },
+    modalButtons: {
+        flexDirection: 'column-reverse', // Stack buttons, Cancel at bottom
+        gap: 12,
+        width: '100%',
+    },
+    cancelButton: {
+        width: '100%',
+        paddingVertical: 16,
+        borderRadius: 16,
+        backgroundColor: 'transparent', // Minimalist for cancel
+        borderWidth: 1,
+        borderColor: '#374151',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    cancelButtonText: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: '#9CA3AF',
+    },
+    deleteButton: {
+        width: '100%',
+        paddingVertical: 16,
+        borderRadius: 16,
+        backgroundColor: '#8B5CF6',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexDirection: 'row',
+        shadowColor: '#8B5CF6',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 6,
+    },
+    deleteButtonText: {
+        fontSize: 16,
+        fontWeight: '700',
+        color: '#FFF',
     },
 });
 

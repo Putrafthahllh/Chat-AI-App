@@ -28,6 +28,7 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeContext } from '../context/ThemeContext';
+import { useNotification } from '../context/NotificationContext';
 import { saveDigestSettings, getDigestSettings, testDigest, getDigestHistory } from '../services/api';
 
 // Topic gradient colors - Darker, more elegant tones
@@ -96,6 +97,7 @@ const SOUNDS = [
 
 const DigestSettingsScreen = ({ navigation }) => {
     const { theme, isDarkMode } = useContext(ThemeContext);
+    const { showNotification } = useNotification();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [testing, setTesting] = useState(false);
@@ -106,9 +108,6 @@ const DigestSettingsScreen = ({ navigation }) => {
     const [showTimePicker, setShowTimePicker] = useState(false);
     const [selectedTopics, setSelectedTopics] = useState(['technology']); // Changed to array
     const [customPrompt, setCustomPrompt] = useState('');
-    const [showToast, setShowToast] = useState(false);
-    const [toastMessage, setToastMessage] = useState('');
-    const [toastDigest, setToastDigest] = useState(null);
     const [pushToken, setPushToken] = useState('');
     const [deviceId, setDeviceId] = useState('');
     const [selectedLanguage, setSelectedLanguage] = useState('en'); // New
@@ -251,10 +250,12 @@ const DigestSettingsScreen = ({ navigation }) => {
             if (result.success) {
                 console.log('✅ Showing success notification...');
 
-                // Show big fake notification (no auto-navigate)
-                setToastMessage('✅ Digest Created Successfully!');
-                setToastDigest(result.digest);
-                setShowToast(true);
+                // Show global notification
+                showNotification({
+                    title: 'Daily Digest Ready!',
+                    message: 'Your personalized news summary has been generated. Tap to view.',
+                    data: { screen: 'DigestDetail', params: { digest: result.digest } }
+                });
             } else {
                 console.log('❌ Showing error alert:', result.error);
                 Alert.alert('Error', result.error || 'Failed to generate digest');
@@ -633,78 +634,7 @@ const DigestSettingsScreen = ({ navigation }) => {
                 <View style={{ height: 100 }} />
             </ScrollView>
 
-            {/* Premium Notification Modal */}
-            {showToast && (
-                <View style={styles.fakeNotificationOverlay}>
-                    <TouchableOpacity
-                        activeOpacity={1}
-                        onPress={() => setShowToast(false)}
-                        style={{ flex: 1, width: '100%', justifyContent: 'center', alignItems: 'center' }}
-                    >
-                        <TouchableOpacity
-                            style={styles.fakeNotificationCard}
-                            activeOpacity={1}
-                            onPress={() => {
-                                setShowToast(false);
-                                navigation.navigate('DigestDetail', { digest: toastDigest });
-                            }}
-                        >
-                            {/* Gradient Header */}
-                            <LinearGradient
-                                colors={[theme.primaryStart, theme.primaryEnd]}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 1 }}
-                                style={styles.notifGradientHeader}
-                            >
-                                <View style={styles.notifSuccessIcon}>
-                                    <Ionicons name="checkmark-circle" size={32} color="#FFF" />
-                                </View>
-                                <TouchableOpacity
-                                    style={styles.notifCloseBtn}
-                                    onPress={(e) => {
-                                        e.stopPropagation();
-                                        setShowToast(false);
-                                    }}
-                                    hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-                                >
-                                    <Ionicons name="close" size={20} color="rgba(255,255,255,0.8)" />
-                                </TouchableOpacity>
-                            </LinearGradient>
 
-                            {/* Content */}
-                            <View style={styles.notifContent}>
-                                <Text style={styles.notifTitle}>Daily Digest Ready!</Text>
-                                <Text style={styles.notifBody}>
-                                    Your personalized news summary has been generated. Tap below to explore the latest insights curated just for you.
-                                </Text>
-
-                                {/* Action Button */}
-                                <LinearGradient
-                                    colors={[theme.primaryStart, theme.primaryEnd]}
-                                    start={{ x: 0, y: 0 }}
-                                    end={{ x: 1, y: 0 }}
-                                    style={styles.notifActionBtn}
-                                >
-                                    <Ionicons name="newspaper-outline" size={18} color="#FFF" />
-                                    <Text style={styles.notifActionText}>View Digest</Text>
-                                    <Ionicons name="arrow-forward" size={16} color="#FFF" />
-                                </LinearGradient>
-                            </View>
-
-                            {/* App Branding Footer */}
-                            <View style={styles.notifFooter}>
-                                <View style={styles.notifBrandRow}>
-                                    <View style={styles.notifBrandIcon}>
-                                        <Ionicons name="flash" size={12} color={theme.primaryStart} />
-                                    </View>
-                                    <Text style={styles.notifBrandText}>Thinkra AI</Text>
-                                </View>
-                                <Text style={styles.notifTimeText}>Just now</Text>
-                            </View>
-                        </TouchableOpacity>
-                    </TouchableOpacity>
-                </View>
-            )}
         </SafeAreaView>
     );
 };

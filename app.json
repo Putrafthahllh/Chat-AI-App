@@ -3,6 +3,7 @@
     "name": "App-Chat-Ai",
     "slug": "App-Chat-Ai",
     "version": "1.0.0",
+    "scheme": "appchatai",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -27,7 +28,9 @@
     },
     "plugins": [
       "expo-font",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-sqlite",
+      "expo-web-browser"
     ]
   }
 }

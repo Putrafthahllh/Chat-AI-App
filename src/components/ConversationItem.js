@@ -3,11 +3,17 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ThemeContext } from '../context/ThemeContext';
 import { fonts } from '../theme/styles';
 
-const ConversationItem = ({ conversation, onPress }) => {
+const ConversationItem = ({ conversation, onPress, onLongPress }) => {
     const { theme } = useContext(ThemeContext);
 
     return (
-        <TouchableOpacity style={styles.container} onPress={onPress} activeOpacity={0.7}>
+        <TouchableOpacity
+            style={styles.container}
+            onPress={onPress}
+            onLongPress={onLongPress}
+            delayLongPress={500}
+            activeOpacity={0.7}
+        >
             <View style={styles.content}>
                 <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={1}>
                     {conversation.title}
