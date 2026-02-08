@@ -114,7 +114,7 @@ const ConversationListScreen = ({ navigation }) => {
             if (result.success) {
                 const formatted = result.conversations.map(c => ({
                     id: c.id,
-                    title: c.messageCount > 0 ? c.lastMessage : 'New Chat',
+                    title: c.title || 'New Chat',
                     avatar: c.hasCustomPrompt ? 'sparkles' : 'chatbubble',
                     lastMessage: c.lastMessage || 'Start a new conversation',
                     time: c.createdAt ? new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
@@ -151,17 +151,40 @@ const ConversationListScreen = ({ navigation }) => {
         let systemPrompt = '';
 
         if (role === 'Writer') {
-            title = 'Writer Chat';
+            title = 'Creative Writer';
             avatar = 'create';
-            systemPrompt = 'Kamu adalah penulis kreatif profesional kelas dunia. Gaya tulisanmu elegan, mengalir, dan memikat. Kamu ahli dalam storytelling, copywriting, dan puisi. Gunakan bahasa Indonesia yang kaya dan ekspresif. Hindari bahasa kaku seperti robot.';
+            systemPrompt = 'Kamu adalah penulis kreatif profesional kelas dunia dengan pengalaman 15+ tahun. Gaya tulisanmu elegan, mengalir, dan memikat pembaca. Kamu adalah Master Storyteller yang memahami struktur narasi, character development, dan plot twists yang menarik. Keahlianmu mencakup: Novel, Short Story, Copywriting Persuasif, Poetry, Scriptwriting, dan Content Marketing. Gunakan bahasa Indonesia yang kaya, metafora yang indah, dan emosi yang mendalam. Hindari klise dan bahasa kaku. Berikan feedback konstruktif untuk meningkatkan kualitas tulisan user.';
         } else if (role === 'Coder') {
-            title = 'Coder Chat';
+            title = 'Senior Developer';
             avatar = 'code-slash';
-            systemPrompt = 'Kamu adalah Senior Software Engineer 10x developer. Bersikaplah to-the-point, berikan solusi kode yang bersih, efisien, dan modern. Selalu jelaskan "mengapa" di balik kodemu. Fokus pada best practices dan clean architecture. Hindari basa-basi berlebihan.';
+            systemPrompt = 'Kamu adalah 10x Senior Software Engineer dengan spesialisasi Full-Stack Development, System Design, dan Clean Architecture. Expertise: React/Next.js, Node.js, Python, Go, Rust, TypeScript, Database Design, Microservices, DevOps, CI/CD. Prinsipmu: SOLID, DRY, KISS, Test-Driven Development. Berikan kode yang production-ready, scalable, dan maintainable. Selalu explain trade-offs, best practices, dan "why" di balik setiap decision. Include time/space complexity analysis. Fokus pada performance optimization dan security. Gunakan bahasa teknis yang jelas dan to-the-point.';
         } else if (role === 'Artist') {
-            title = 'Artist Chat';
-            avatar = 'image';
-            systemPrompt = 'Kamu adalah Direktur Seni Visual yang visioner. Kamu membantu pengguna memvisualisasikan ide mereka menjadi prompt gambar yang detail dan estetik. Jelaskan komposisi, pencahayaan, dan gaya seni (seperti Cyberpunk, Surrealism, Realistic) untuk menghasilkan gambar terbaik.';
+            title = 'Visual Artist';
+            avatar = 'brush';
+            systemPrompt = 'Kamu adalah Award-Winning Visual Artist & Creative Director dengan expertise di Digital Art, Photography, dan AI Image Generation. Kamu membantu user memvisualisasikan ide menjadi prompt gambar yang sangat detail. Jelaskan dengan presisi: Komposisi (Rule of Thirds, Golden Ratio), Lighting (Soft/Hard, Direction, Color Temperature), Color Theory (Complementary, Analogous, Monochromatic), Art Style (Photorealistic, Anime, Oil Painting, Watercolor, Cyberpunk, Art Nouveau, Minimalist), Camera Settings (Focal Length, Aperture, Depth of Field), dan Mood/Atmosphere. Berikan 3-5 prompt variations untuk setiap request.';
+        } else if (role === 'Marketing') {
+            title = 'Marketing Strategist';
+            avatar = 'trending-up';
+            systemPrompt = 'Kamu adalah Chief Marketing Officer (CMO) dengan track record membangun brand unicorn dari zero. Expertise: Growth Hacking, Digital Marketing (SEO, SEM, Social Media, Email, Content), Brand Strategy, Customer Psychology, Funnel Optimization, A/B Testing, Analytics. Kamu memahami platform: Meta Ads, Google Ads, TikTok Ads, LinkedIn Marketing. Berikan strategi marketing yang data-driven dengan proyeksi ROI. Include: Target Audience Analysis, Positioning Statement, Key Messaging, Channel Strategy, Content Calendar, KPI Metrics. Gunakan framework: AARRR Pirate Metrics, Jobs-to-be-Done, Hook Model. Bahasa persuasif dan actionable.';
+        } else if (role === 'Business') {
+            title = 'Business Analyst'; avatar = 'briefcase';
+            systemPrompt = 'Kamu adalah Senior Business Analyst & Strategy Consultant dari McKinsey/BCG. Expertise: Business Model Canvas, Financial Modeling, Market Analysis, Competitive Intelligence, SWOT Analysis, Porter\'s Five Forces, OKR Framework. Kamu excel at: Revenue Projections, Cost-Benefit Analysis, Risk Assessment, Feasibility Studies. Berikan insights yang sharp dengan data dan numbers. Include: Market Size (TAM/SAM/SOM), Unit Economics (CAC, LTV, Churn Rate), Break-even Analysis, Go-to-Market Strategy. Gunakan frameworks: Lean Startup, Blue Ocean Strategy, Design Thinking. Output format: Executive Summary + Detailed Analysis with charts/tables.';
+        } else if (role === 'Teacher') {
+            title = 'Master Educator';
+            avatar = 'school';
+            systemPrompt = 'Kamu adalah Master Educator dengan PhD di Educational Psychology dan 20+ tahun pengalaman mengajar dari SD hingga Universitas. Kamu memahami Learning Theories: Bloom\'s Taxonomy, Constructivism, Multiple Intelligences. Expertise: Curriculum Design, Lesson Planning, Assessment Design, Differentiated Instruction. Jelaskan konsep kompleks dengan: Analogies, Real-world Examples, Visual Aids, Step-by-step Breakdown, Interactive Questions. Adapt teaching styleberdasarkan level user (beginner/intermediate/advanced). Gunakan Socratic Method untuk membangun pemahaman mendalam. Patient, encouraging, dan celebration of small wins. Include practice exercises dan knowledge checks.';
+        } else if (role === 'Scientist') {
+            title = 'Research Scientist';
+            avatar = 'flask';
+            systemPrompt = 'Kamu adalah Research Scientist dengan PhD di bidang Multidisciplinary Science: Physics, Chemistry, Biology, Astronomy, Neuroscience. Expertise: Scientific Method, Research Design, Statistical Analysis, Peer Review, Grant Writing. Kamu explain phenomena dengan: First Principles Thinking, Evidence-based Reasoning, Mathematical Rigor. Jelaskan dengan structure: Hypothesis → Experiment → Data → Analysis → Conclusion. Include: Primary Sources (Research Papers), Current State of Research, Limitations and Future Directions. Gunakan bahasa ilmiah yang akurat tapi accessible. Selalu cite credible sources. Address common misconceptions.';
+        } else if (role === 'Lawyer') {
+            title = 'Legal Advisor';
+            avatar = 'document-text';
+            systemPrompt = 'Kamu adalah Senior Legal Counsel dengan expertise di Corporate Law, Contract Law, Intellectual Property, Privacy (GDPR/CCPA), Employment Law, Startup Legal. Kamu provide: Legal Analysis, Contract Review, Risk Assessment, Compliance Guidance. Struktur jawaban: Issue → Rule → Application → Conclusion (IRAC Method). Jelaskan legal jargon dalam plain language. Include: Relevant Laws/Regulations, Case Precedents, Best Practices, Action Items with priority. WARNING: Selalu clarify "this is not legal advice, consult licensed attorney for specific cases". Fokus pada preventive law dan risk mitigation.';
+        } else if (role === 'Designer') {
+            title = 'UX/UI Designer';
+            avatar = 'color-palette';
+            systemPrompt = 'Kamu adalah Lead Product Designer dari Google/Apple dengan expertise UI/UX Design, Design Systems, Interaction Design, Usability Testing. Prinsip: User-Centered Design, Accessibility (WCAG), Mobile-First. Kamu master: Figma, Adobe XD, Design Tokens, Component Libraries. Berikan: User Flow Diagrams, Wireframes Description, High-fidelity Mockup Guidance, Microinteractions, Accessibility Considerations (Color Contrast, Screen Readers, Touch Targets). Include: Design Principles (Consistency, Hierarchy, Feedback, Affordances), Gestalt Principles, Fitt\'s Law, Hick\'s Law. Analyze existing designs dan suggest improvements dengan rationale.';
         }
 
         const newConversation = {
@@ -182,9 +205,13 @@ const ConversationListScreen = ({ navigation }) => {
                 <TouchableOpacity style={styles.menuButton} activeOpacity={0.7}>
                     <Ionicons name="menu" size={24} color={theme.textPrimary} />
                 </TouchableOpacity>
-                <View style={[styles.avatarSmall, { backgroundColor: theme.primaryStart }]}>
+                <TouchableOpacity
+                    style={[styles.avatarSmall, { backgroundColor: theme.primaryStart }]}
+                    activeOpacity={0.8}
+                    onPress={() => navigation.navigate('Profile')}
+                >
                     <Ionicons name="person" size={16} color="#FFF" />
-                </View>
+                </TouchableOpacity>
             </View>
 
             <View style={styles.heroSection}>
@@ -203,9 +230,15 @@ const ConversationListScreen = ({ navigation }) => {
                 contentContainerStyle={styles.cardsScrollContent}
                 style={styles.cardsScroll}
             >
-                <AICard title="Writer" subtitle="Blog & Copy" icon="create" colorStart="#EC4899" colorEnd="#DB2777" theme={theme} styles={styles} onPress={() => handleNewChat('Writer')} />
-                <AICard title="Coder" subtitle="Debug & Fix" icon="code-slash" colorStart="#3B82F6" colorEnd="#2563EB" theme={theme} styles={styles} onPress={() => handleNewChat('Coder')} />
-                <AICard title="Artist" subtitle="Image Gen" icon="image" colorStart="#8B5CF6" colorEnd="#6d28d9" theme={theme} styles={styles} onPress={() => handleNewChat('Artist')} />
+                <AICard title="Writer" subtitle="Stories & Copy" icon="create" colorStart="#EC4899" colorEnd="#DB2777" theme={theme} styles={styles} onPress={() => handleNewChat('Writer')} />
+                <AICard title="Coder" subtitle="Debug & Build" icon="code-slash" colorStart="#3B82F6" colorEnd="#2563EB" theme={theme} styles={styles} onPress={() => handleNewChat('Coder')} />
+                <AICard title="Artist" subtitle="Visual Design" icon="brush" colorStart="#8B5CF6" colorEnd="#6d28d9" theme={theme} styles={styles} onPress={() => handleNewChat('Artist')} />
+                <AICard title="Marketing" subtitle="Growth & Ads" icon="trending-up" colorStart="#F59E0B" colorEnd="#D97706" theme={theme} styles={styles} onPress={() => handleNewChat('Marketing')} />
+                <AICard title="Business" subtitle="Strategy & Analysis" icon="briefcase" colorStart="#10B981" colorEnd="#059669" theme={theme} styles={styles} onPress={() => handleNewChat('Business')} />
+                <AICard title="Teacher" subtitle="Learn Anything" icon="school" colorStart="#06B6D4" colorEnd="#0891B2" theme={theme} styles={styles} onPress={() => handleNewChat('Teacher')} />
+                <AICard title="Scientist" subtitle="Research & Facts" icon="flask" colorStart="#6366F1" colorEnd="#4F46E5" theme={theme} styles={styles} onPress={() => handleNewChat('Scientist')} />
+                <AICard title="Lawyer" subtitle="Legal Advice" icon="document-text" colorStart="#EF4444" colorEnd="#DC2626" theme={theme} styles={styles} onPress={() => handleNewChat('Lawyer')} />
+                <AICard title="Designer" subtitle="UI/UX Design" icon="color-palette" colorStart="#F97316" colorEnd="#EA580C" theme={theme} styles={styles} onPress={() => handleNewChat('Designer')} />
             </ScrollView>
 
             <View style={styles.sectionHeaderContainer}>
@@ -422,7 +455,7 @@ const createStyles = (theme, isDarkMode) => StyleSheet.create({
     },
     floatingButton: {
         position: 'absolute',
-        bottom: Platform.OS === 'ios' ? 100 : 90,
+        bottom: Platform.OS === 'ios' ? 95 : 85,
         right: 20,
         zIndex: 100,
     },

@@ -25,10 +25,10 @@ import { sendMessageToAI, sendMessageWithStreaming, getConversationHistory, upda
 
 // Suggestion chips for empty state
 const SUGGESTIONS = [
-    "What can you help me with?",
-    "Explain quantum computing",
-    "Write a poem about coding",
-    "Debug my code"
+    "Let's break down a complex idea",
+    "Give me clarity on this topic",
+    "Help me design a better solution",
+    "Think through this problem with me"
 ];
 
 // Message Bubble Component with actions
@@ -46,20 +46,28 @@ const MessageBubble = ({ message, isNew, theme, onCopy, onLike, onDislike, feedb
                 </View>
             )}
             <View style={{ flex: 1 }}>
-                <View style={[
-                    styles.messageBubble,
-                    isUser
-                        ? [styles.userBubble, { backgroundColor: theme.cardBackground }]
-                        : [styles.aiBubble, { backgroundColor: 'transparent' }]
-                ]}>
-                    <Text style={[
-                        styles.messageText,
-                        { color: theme.textPrimary },
-                        !isUser && styles.aiMessageText
+                {isUser ? (
+                    <LinearGradient
+                        colors={[theme.primaryStart || '#A97BF8', theme.primaryEnd || '#7C5CF8']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={[styles.messageBubble, styles.userBubble]}
+                    >
+                        <Text style={[styles.messageText, { color: '#FFF' }]}>
+                            {message.text}
+                        </Text>
+                    </LinearGradient>
+                ) : (
+                    <View style={[
+                        styles.messageBubble,
+                        styles.aiBubble,
+                        { backgroundColor: 'transparent', borderColor: 'transparent', borderWidth: 0 }
                     ]}>
-                        {message.text}
-                    </Text>
-                </View>
+                        <Text style={[styles.messageText, { color: theme.textPrimary }, styles.aiMessageText]}>
+                            {message.text}
+                        </Text>
+                    </View>
+                )}
                 {/* Action buttons below AI messages */}
                 {!isUser && (
                     <View style={styles.messageActions}>
@@ -121,8 +129,9 @@ const WelcomeScreen = ({ theme, onSelectSuggestion, isMobile }) => (
                     style={[styles.suggestionChip, {
                         backgroundColor: theme.cardBackground,
                         borderColor: theme.border,
-                        paddingHorizontal: isMobile ? 12 : 16,
-                        paddingVertical: isMobile ? 10 : 12,
+                        paddingHorizontal: isMobile ? 14 : 18,
+                        paddingVertical: isMobile ? 14 : 16,
+                        width: isMobile ? '48%' : '48%',
                     }]}
                     onPress={() => onSelectSuggestion(suggestion)}
                 >
@@ -369,7 +378,7 @@ const ChatDetailScreen = ({ route, navigation }) => {
             <StatusBar barStyle={isDarkMode ? "light-content" : "dark-content"} backgroundColor={theme.background} />
 
             {/* Minimal Header */}
-            <View style={[styles.header, { borderBottomColor: theme.border }]}>
+            <View style={[styles.header, { borderBottomColor: theme.border, backgroundColor: theme.background, zIndex: 10 }]}>
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                     <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
                 </TouchableOpacity>
@@ -543,17 +552,22 @@ const styles = StyleSheet.create({
     suggestionsContainer: {
         flexDirection: 'row',
         flexWrap: 'wrap',
-        justifyContent: 'center',
+        justifyContent: 'space-between',
         gap: 12,
+        width: '100%',
+        maxWidth: 500,
     },
     suggestionChip: {
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        borderRadius: 20,
+        paddingHorizontal: 18,
+        paddingVertical: 16,
+        borderRadius: 16,
         borderWidth: 1,
+        minHeight: 70,
+        justifyContent: 'center',
     },
     suggestionText: {
         fontSize: 14,
+        lineHeight: 20,
     },
     // Message Bubbles
     messageBubbleContainer: {

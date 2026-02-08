@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import ProfileMenuItem from '../components/ProfileMenuItem';
 import { ThemeContext } from '../context/ThemeContext';
 
-const ProfileScreen = () => {
+const ProfileScreen = ({ navigation }) => {
     const { isDarkMode, toggleDarkMode, theme } = useContext(ThemeContext);
 
     const handleMenuPress = (label) => {
@@ -59,17 +59,19 @@ const ProfileScreen = () => {
                         {/* Glow Effect */}
                         <View style={styles.glow} />
                     </View>
-
                     <Text style={styles.name}>Chriss</Text>
                     <Text style={styles.email}>example@email.com</Text>
+                </View>
 
-                    <View style={styles.badgeContainer}>
-                        <LinearGradient
-                            colors={['rgba(99, 102, 241, 0.2)', 'rgba(139, 92, 246, 0.2)']}
-                            style={styles.badge}
-                        >
-                            <Text style={styles.badgeText}>PRO USER</Text>
-                        </LinearGradient>
+                {/* Daily Digest Section - NEW! */}
+                <View style={styles.sectionContainer}>
+                    <Text style={styles.sectionTitle}>📰 Daily Digest</Text>
+                    <View style={styles.menuGroup}>
+                        <ProfileMenuItem
+                            icon="newspaper-outline"
+                            label="Daily AI Digest"
+                            onPress={() => navigation.navigate('DigestSettings')}
+                        />
                     </View>
                 </View>
 

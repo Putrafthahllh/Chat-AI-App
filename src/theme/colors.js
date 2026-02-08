@@ -22,8 +22,8 @@ export const darkTheme = {
   textPrimary: '#FFFFFF',
   textSecondary: '#94A3B8',
   textMuted: '#64748B',
-  aiBubbleBg: '#1E1E28',
-  aiBubbleBorder: 'rgba(255, 255, 255, 0.05)',
+  aiBubbleBg: '#2A2A35',       // Lighter for better visibility
+  aiBubbleBorder: 'rgba(255, 255, 255, 0.15)', // Stronger border
   border: 'rgba(255, 255, 255, 0.08)',
   shadow: '#000000',
   navBackground: '#12121A',
